@@ -36,18 +36,35 @@ tasks:
   - name: flat-config
     dir: examples/flat-config
     run:
-      - command: npx eslint src/index.js
+      - command: npx eslint src
         expect:
           all:
+            - contains: "Update import to @config/app"
+            - contains: "Update import to @utils/index"
+            - contains: "Update import to @foo/index"
+            - contains: "Update import to @foo/bar/baz"
+            - contains: "Update import to @utils/format"
             - contains: "Update import to @foo/x"
             - exitCode: 1
 
-      - command: npx eslint --fix src/index.js
+      - command: npx eslint --fix src
         expect:
           exitCode: 0
 
       - command: cat src/index.js
         expect:
           all:
+            - contains: "from '@config/app'"
+            - contains: "from '@utils/index'"
+            - contains: 'from "@foo/index"'
+            - contains: "from '@foo/bar/baz'"
+            - notContains: "from './"
+            - notContains: 'from "./'
+
+      - command: cat src/foo/index.js
+        expect:
+          all:
+            - contains: "from '@utils/format'"
             - contains: "from '@foo/x'"
-            - notContains: "from './foo/x'"
+            - notContains: "'../utils/format'"
+            - notContains: "'src/foo/x'"
