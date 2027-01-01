@@ -5,6 +5,9 @@
 		"lint": "eslint src/core/features/workspaces/WorkspacesController.test.ts",
 		"fix": "eslint --fix src/core/features/workspaces/WorkspacesController.test.ts"
 	},
+	"dependencies": {
+		"eslint-plugin-paths": "^1.1.0"
+	},
 	"devDependencies": {
 		"@typescript-eslint/parser": "7.18.0",
 		"eslint": "8.57.1",

@@ -8,7 +8,8 @@
 		"fix": "eslint --fix src"
 	},
 	"dependencies": {
-		"eslint": "^9.39.2"
+		"eslint": "^9.39.2",
+		"eslint-plugin-paths": "^1.1.0"
 	},
 	"devDependencies": {
 		"@typescript-eslint/parser": "8.79.0",
