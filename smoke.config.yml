@@ -36,6 +36,15 @@ tasks:
   - name: flat-config
     dir: examples/flat-config
     run:
+      # Code works before alias fixes
+      - command: npm run build
+        expect:
+          exitCode: 0
+
+      - command: npm start
+        expect:
+          contains: "Hello WORLD! FLAT CONFIG DEMO"
+
       - command: npx eslint src
         expect:
           all:
@@ -50,6 +59,15 @@ tasks:
       - command: npx eslint --fix src
         expect:
           exitCode: 0
+
+      # Code still works after alias fixes
+      - command: npm run build
+        expect:
+          exitCode: 0
+
+      - command: npm start
+        expect:
+          contains: "Hello WORLD! FLAT CONFIG DEMO"
 
       - command: cat src/index.ts
         expect:
