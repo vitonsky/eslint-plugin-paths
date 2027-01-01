@@ -33,6 +33,7 @@ tester.run('paths-alias', rule, {
 			filename: path.resolve('./src/foo/index.ts'),
 			code: `import z from '@bar/x/y/z';`,
 		},
+		// Relative imports inside an alias directory are intentionally kept relative
 		{
 			name: 'relative imports from subdirectory is allowed for files inside alias',
 			filename: path.resolve('./src/foo/index.ts'),
@@ -47,6 +48,18 @@ tester.run('paths-alias', rule, {
 			name: 'relative imports from subdirectory is allowed for files inside alias (case with out of alias directory)',
 			filename: path.resolve('./src/foo/x/y/z/index.ts'),
 			code: `import foo from '../../../../index';`,
+		},
+		// Bare import of an external package; resolved under baseUrl and not matching any alias
+		{
+			name: 'external package import is allowed',
+			filename: path.resolve('./src/index.ts'),
+			code: `import react from 'react';`,
+		},
+		// Bare root-relative path outside any configured alias directory
+		{
+			name: 'path outside alias directories is allowed',
+			filename: path.resolve('./src/index.ts'),
+			code: `import z from 'src/unknown/x/y/z';`,
 		},
 	],
 	invalid: [
@@ -84,6 +97,22 @@ tester.run('paths-alias', rule, {
 			code: `import z from "./foo/x/y/z";`,
 			errors: ['Update import to @foo/x/y/z'],
 			output: `import z from "@foo/x/y/z";`,
+		},
+		// Root-relative import from outside the alias directory must be fixed
+		{
+			name: 'root-relative import from outside alias directory must be fixed',
+			filename: path.resolve('./src/index.ts'),
+			code: `import z from 'src/foo/x/y/z';`,
+			errors: ['Update import to @foo/x/y/z'],
+			output: `import z from '@foo/x/y/z';`,
+		},
+		// Root-relative import must be converted even if the file is inside the alias directory
+		{
+			name: 'root-relative import from inside alias directory must be fixed',
+			filename: path.resolve('./src/foo/index.ts'),
+			code: `import z from 'src/foo/x/y/z';`,
+			errors: ['Update import to @foo/x/y/z'],
+			output: `import z from '@foo/x/y/z';`,
 		},
 	],
 });

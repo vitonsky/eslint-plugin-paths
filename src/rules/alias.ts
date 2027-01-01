@@ -19,24 +19,37 @@ function findDirWithFile(filename: string) {
 	return dir;
 }
 
+function resolveImportPath(importPath: string, filePath: string, baseUrlDir: string) {
+	if (importPath.startsWith('.')) {
+		return path.resolve(path.dirname(filePath), importPath);
+	}
+
+	if (path.isAbsolute(importPath)) {
+		return path.normalize(importPath);
+	}
+
+	return path.resolve(baseUrlDir, importPath);
+}
+
 function findAlias(
 	compilerOptions: CompilerOptions,
 	baseDir: string,
 	importPath: string,
 	filePath: string,
+	isRelativeImport: boolean,
 	ignoredPaths: string[] = [],
 ) {
+	const baseUrlDir = path.resolve(baseDir, compilerOptions.baseUrl ?? '.');
+
 	for (const [alias, aliasPaths] of Object.entries(compilerOptions.paths)) {
 		// TODO: support full featured glob patterns instead of trivial cases like `@utils/*` and `src/utils/*`
 		const matchedPath = aliasPaths.find((dirPath) => {
 			// Remove last asterisk
-			const dirPathBase = path
-				.join(baseDir, dirPath)
-				.split('/')
-				.slice(0, -1)
-				.join('/');
+			const dirPathBase = path.dirname(path.resolve(baseUrlDir, dirPath));
 
-			if (filePath.startsWith(dirPathBase)) return false;
+			// Files inside an alias may keep relative imports, but root-relative
+			// and absolute imports still must be converted to the alias
+			if (isRelativeImport && filePath.startsWith(dirPathBase)) return false;
 			if (ignoredPaths.some((ignoredPath) => ignoredPath.startsWith(dirPathBase)))
 				return false;
 
@@ -45,15 +58,16 @@ function findAlias(
 
 		if (!matchedPath) continue;
 
-		// Split import path
-		// Remove basedir and slash in start
-		const slicedImportPath = importPath
-			.slice(baseDir.length + 1)
-			.slice(path.dirname(path.normalize(matchedPath)).length + 1);
+		const matchedPathBase = path.dirname(path.resolve(baseUrlDir, matchedPath));
+		const relativeImportPath = path
+			.relative(matchedPathBase, importPath)
+			.split(path.sep)
+			.join('/');
 		// Remove asterisk from end of alias
-		const replacedPathSegments = path
-			.join(path.dirname(alias), slicedImportPath)
-			.split('/');
+		const replacedPathSegments = path.posix
+			.join(path.posix.dirname(alias), relativeImportPath)
+			.split('/')
+			.filter((segment) => segment !== '' && segment !== '.');
 
 		// Add index in path
 		return (
@@ -101,16 +115,12 @@ const rule = {
 		);
 		if (!compilerOptions) throw new Error('Compiler options did not found');
 
-		const pathTrailers = ['.', '/', '~'];
+		const baseUrlDir = path.resolve(baseDir, compilerOptions.baseUrl ?? '.');
+
 		return {
 			ImportDeclaration(node) {
 				const importPath = node.source.value;
 				if (typeof importPath !== 'string') return;
-
-				const isPathInImport = pathTrailers.some((pathTrailer) =>
-					importPath.startsWith(pathTrailer),
-				);
-				if (!isPathInImport) return;
 
 				const filename = context.filename;
 
@@ -118,19 +128,14 @@ const rule = {
 					path.normalize(path.join(path.dirname(filename), ignoredPath)),
 				);
 
-				const absolutePath = path.normalize(
-					path.resolve(
-						importPath.startsWith('.')
-							? path.join(path.dirname(filename), importPath)
-							: importPath,
-					),
-				);
+				const absolutePath = resolveImportPath(importPath, filename, baseUrlDir);
 
 				const replacement = findAlias(
 					compilerOptions,
 					baseDir,
 					absolutePath,
 					filename,
+					importPath.startsWith('.'),
 					resolvedIgnoredPaths,
 				);
 
