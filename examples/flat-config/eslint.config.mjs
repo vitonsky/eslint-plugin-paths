@@ -1,10 +1,14 @@
+import tsParser from '@typescript-eslint/parser';
 import paths from 'eslint-plugin-paths';
 
 export default [
 	{
-		files: ['**/*.js'],
+		ignores: ['**/*.js'],
+	},
+	{
+		files: ['**/*.ts'],
 		languageOptions: {
-			ecmaVersion: 'latest',
+			parser: tsParser,
 			sourceType: 'module',
 		},
 		plugins: {

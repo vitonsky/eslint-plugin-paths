@@ -51,7 +51,7 @@ tasks:
         expect:
           exitCode: 0
 
-      - command: cat src/index.js
+      - command: cat src/index.ts
         expect:
           all:
             - contains: "from '@config/app'"
@@ -61,7 +61,7 @@ tasks:
             - notContains: "from './"
             - notContains: 'from "./'
 
-      - command: cat src/foo/index.js
+      - command: cat src/foo/index.ts
         expect:
           all:
             - contains: "from '@utils/format'"

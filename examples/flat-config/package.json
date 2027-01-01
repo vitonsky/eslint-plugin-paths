@@ -2,10 +2,12 @@
 	"name": "flat-config-example",
 	"private": true,
 	"scripts": {
-		"lint": "eslint src/index.js",
-		"fix": "eslint --fix src/index.js"
+		"lint": "eslint src",
+		"fix": "eslint --fix src"
 	},
 	"devDependencies": {
-		"eslint": "^9.39.2"
+		"@typescript-eslint/parser": "8.79.0",
+		"eslint": "^9.39.2",
+		"typescript": "~5.9.3"
 	}
 }

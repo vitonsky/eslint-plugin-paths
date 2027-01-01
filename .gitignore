@@ -30,3 +30,6 @@ debug.log
 out
 dist
 examples/artifacts/*.tgz
+
+# legacy js sources in flat-config example (replaced by ts)
+examples/flat-config/src/**/*.js
