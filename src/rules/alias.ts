@@ -1,5 +1,6 @@
 import { Rule } from 'eslint';
 import fs from 'fs';
+import { builtinModules } from 'module';
 import path from 'path';
 
 import { CompilerOptions } from '../types';
@@ -19,41 +20,99 @@ function findDirWithFile(filename: string) {
 	return dir;
 }
 
+function resolveImportPath(importPath: string, filePath: string, baseUrlDir: string) {
+	if (importPath.startsWith('.')) {
+		return path.resolve(path.dirname(filePath), importPath);
+	}
+
+	if (path.isAbsolute(importPath)) {
+		return path.normalize(importPath);
+	}
+
+	return path.resolve(baseUrlDir, importPath);
+}
+
+function isInsideDirectory(filePath: string, dirPath: string) {
+	const relativePath = path.relative(dirPath, filePath);
+	return (
+		relativePath === '' ||
+		(relativePath !== '..' &&
+			!relativePath.startsWith(`..${path.sep}`) &&
+			!path.isAbsolute(relativePath))
+	);
+}
+
+const builtinModuleNames = new Set([
+	...builtinModules,
+	...builtinModules.map((moduleName) => `node:${moduleName}`),
+]);
+
+function isBuiltinModule(importPath: string) {
+	return builtinModuleNames.has(importPath) || importPath.startsWith('node:');
+}
+
+function matchesAliasPattern(alias: string, importPath: string) {
+	const asteriskIndex = alias.indexOf('*');
+	if (asteriskIndex === -1) {
+		return importPath === alias;
+	}
+
+	const prefix = alias.slice(0, asteriskIndex);
+	const suffix = alias.slice(asteriskIndex + 1);
+
+	return (
+		importPath.length >= prefix.length + suffix.length &&
+		importPath.startsWith(prefix) &&
+		importPath.endsWith(suffix)
+	);
+}
+
 function findAlias(
 	compilerOptions: CompilerOptions,
-	baseDir: string,
+	baseUrlDir: string,
 	importPath: string,
 	filePath: string,
+	isRelativeImport: boolean,
+	isBareImport: boolean,
 	ignoredPaths: string[] = [],
 ) {
 	for (const [alias, aliasPaths] of Object.entries(compilerOptions.paths)) {
 		// TODO: support full featured glob patterns instead of trivial cases like `@utils/*` and `src/utils/*`
 		const matchedPath = aliasPaths.find((dirPath) => {
 			// Remove last asterisk
-			const dirPathBase = path
-				.join(baseDir, dirPath)
-				.split('/')
-				.slice(0, -1)
-				.join('/');
+			const dirPathBase = path.dirname(path.resolve(baseUrlDir, dirPath));
 
-			if (filePath.startsWith(dirPathBase)) return false;
-			if (ignoredPaths.some((ignoredPath) => ignoredPath.startsWith(dirPathBase)))
+			// Files inside an alias may keep relative imports, but root-relative
+			// and absolute imports still must be converted to the alias
+			if (isRelativeImport && isInsideDirectory(filePath, dirPathBase))
+				return false;
+			if (
+				ignoredPaths.some((ignoredPath) =>
+					isInsideDirectory(importPath, ignoredPath),
+				)
+			)
 				return false;
 
-			return importPath.startsWith(dirPathBase);
+			return isInsideDirectory(importPath, dirPathBase);
 		});
 
 		if (!matchedPath) continue;
 
-		// Split import path
-		// Remove basedir and slash in start
-		const slicedImportPath = importPath
-			.slice(baseDir.length + 1)
-			.slice(path.dirname(path.normalize(matchedPath)).length + 1);
+		const matchedPathBase = path.dirname(path.resolve(baseUrlDir, matchedPath));
+
+		// A project-wide alias at the baseUrl root matches every bare specifier,
+		// including external packages; don't rewrite bare imports in that case
+		if (isBareImport && matchedPathBase === baseUrlDir) continue;
+
+		const relativeImportPath = path
+			.relative(matchedPathBase, importPath)
+			.split(path.sep)
+			.join('/');
 		// Remove asterisk from end of alias
-		const replacedPathSegments = path
-			.join(path.dirname(alias), slicedImportPath)
-			.split('/');
+		const replacedPathSegments = path.posix
+			.join(path.posix.dirname(alias), relativeImportPath)
+			.split('/')
+			.filter((segment) => segment !== '' && segment !== '.');
 
 		// Add index in path
 		return (
@@ -101,16 +160,30 @@ const rule = {
 		);
 		if (!compilerOptions) throw new Error('Compiler options did not found');
 
-		const pathTrailers = ['.', '/', '~'];
+		const configDir = configFilePath
+			? path.dirname(path.resolve(configFilePath))
+			: baseDir;
+		const baseUrlDir = path.resolve(configDir, compilerOptions.baseUrl ?? '.');
+
 		return {
 			ImportDeclaration(node) {
 				const importPath = node.source.value;
 				if (typeof importPath !== 'string') return;
 
-				const isPathInImport = pathTrailers.some((pathTrailer) =>
-					importPath.startsWith(pathTrailer),
-				);
-				if (!isPathInImport) return;
+				const isRelativeImport = importPath.startsWith('.');
+				const isBareImport = !isRelativeImport && !path.isAbsolute(importPath);
+
+				// Bare package/built-in imports and existing alias specifiers must
+				// not be treated as filesystem paths
+				if (
+					isBareImport &&
+					(isBuiltinModule(importPath) ||
+						Object.keys(compilerOptions.paths).some((alias) =>
+							matchesAliasPattern(alias, importPath),
+						))
+				) {
+					return;
+				}
 
 				const filename = context.filename;
 
@@ -118,19 +191,15 @@ const rule = {
 					path.normalize(path.join(path.dirname(filename), ignoredPath)),
 				);
 
-				const absolutePath = path.normalize(
-					path.resolve(
-						importPath.startsWith('.')
-							? path.join(path.dirname(filename), importPath)
-							: importPath,
-					),
-				);
+				const absolutePath = resolveImportPath(importPath, filename, baseUrlDir);
 
 				const replacement = findAlias(
 					compilerOptions,
-					baseDir,
+					baseUrlDir,
 					absolutePath,
 					filename,
+					isRelativeImport,
+					isBareImport,
 					resolvedIgnoredPaths,
 				);
 

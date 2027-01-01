@@ -8,7 +8,7 @@ Zero config, plug and play design.
 
 Current rule supports auto fix with `eslint --fix`, so you may automate paths correction.
 
-Unlike other plugins like [eslint-plugin-import-alias](https://github.com/dword-design/eslint-plugin-import-alias) and [eslint-plugin-import-alias](https://github.com/steelsojka/eslint-import-alias) whose introduce their own aliases, current plugin is just use aliases config from tsconfig/jsconfig.
+Unlike other plugins like [eslint-plugin-import-alias](https://github.com/dword-design/eslint-plugin-import-alias) and [eslint-plugin-import-alias](https://github.com/steelsojka/eslint-import-alias) which introduce their own aliases, this plugin uses the aliases config from tsconfig/jsconfig.
 
 With `eslint-plugin-paths` you have one source of truth - your `tsconfig.json` file (or `jsconfig.json` in case you use vanilla javascript).
 
@@ -16,17 +16,34 @@ TODO: We have a [ticket](https://github.com/vitonsky/eslint-plugin-paths/issues/
 
 # Setup
 
-Install package with `npm install -D eslint-plugin-paths`, then update eslint config
+Install package with `npm install -D eslint-plugin-paths`, then update eslint config.
+
+For legacy eslintrc config:
 
 ```json
 {
-	"plugins": [
-		"eslint-plugin-paths",
-	],
+	"plugins": ["eslint-plugin-paths"],
 	"rules": {
 		"paths/alias": "error"
 	}
 }
+```
+
+For flat config (ESLint 9+):
+
+```js
+import paths from 'eslint-plugin-paths';
+
+export default [
+	{
+		plugins: {
+			paths,
+		},
+		rules: {
+			'paths/alias': 'error',
+		},
+	},
+];
 ```
 
 # Examples
@@ -62,15 +79,45 @@ and this code will be invalid
 
 import foo from './foo';
 import barZ from './bar/x/y/z';
+import barBare from 'src/bar/x/y/z';
 ```
+
+Bare imports and `paths` targets are resolved relative to tsconfig `baseUrl` (`.` when not set). In the example above, `'src/bar/x/y/z'` is fixed to `'@bar/x/y/z'` and `'./foo'` is fixed to `'@foo/index'`.
+
+Files inside an alias directory may keep relative imports (e.g. `src/foo/index.ts` importing `'./x/y/z'` stays relative), but root-relative and absolute filesystem imports are still converted to the alias.
 
 # Options
 
+The rule accepts one options object:
+
+```json
+"paths/alias": [
+	"error",
+	{
+		"configFilePath": "./tsconfig.app.json",
+		"ignoredPaths": ["./legacy"]
+	}
+]
+```
+
 ## configFilePath
 
-Provide path to json file with a compiler config.
+Path to a JSON file containing compiler options (tsconfig/jsconfig format). Relative `baseUrl` and `paths` targets are resolved relative to the directory containing this config file.
 
-When not set, used `tsconfig.json` from root directory if exists or `jsconfig.json` if not.
+When not set, `tsconfig.json` from the root directory is used if it exists, otherwise `jsconfig.json`.
+
+## ignoredPaths
+
+Array of paths resolved relative to the directory of the importing file. Imports resolving inside these paths are left unchanged:
+
+```json
+"paths/alias": [
+	"error",
+	{
+		"ignoredPaths": ["./legacy"]
+	}
+]
+```
 
 # Donations
 

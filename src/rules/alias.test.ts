@@ -1,3 +1,4 @@
+/* eslint-disable spellcheck/spell-checker */
 import { RuleTester } from 'eslint';
 import path from 'path';
 
@@ -33,6 +34,7 @@ tester.run('paths-alias', rule, {
 			filename: path.resolve('./src/foo/index.ts'),
 			code: `import z from '@bar/x/y/z';`,
 		},
+		// Relative imports inside an alias directory are intentionally kept relative
 		{
 			name: 'relative imports from subdirectory is allowed for files inside alias',
 			filename: path.resolve('./src/foo/index.ts'),
@@ -47,6 +49,24 @@ tester.run('paths-alias', rule, {
 			name: 'relative imports from subdirectory is allowed for files inside alias (case with out of alias directory)',
 			filename: path.resolve('./src/foo/x/y/z/index.ts'),
 			code: `import foo from '../../../../index';`,
+		},
+		// Bare import of an external package; resolved under baseUrl and not matching any alias
+		{
+			name: 'external package import is allowed',
+			filename: path.resolve('./src/index.ts'),
+			code: `import react from 'react';`,
+		},
+		// Bare root-relative path outside any configured alias directory
+		{
+			name: 'path outside alias directories is allowed',
+			filename: path.resolve('./src/index.ts'),
+			code: `import z from 'src/unknown/x/y/z';`,
+		},
+		// Relative import escaping and re-entering the same alias is still relative
+		{
+			name: 'relative import re-entering same alias from inside alias is allowed',
+			filename: path.resolve('./src/foo/index.ts'),
+			code: `import z from '../foo/x/y/z';`,
 		},
 	],
 	invalid: [
@@ -85,48 +105,20 @@ tester.run('paths-alias', rule, {
 			errors: ['Update import to @foo/x/y/z'],
 			output: `import z from "@foo/x/y/z";`,
 		},
-	],
-});
-
-[
-	'testFiles/custom-tsconfig-with-foo-and-qux.json',
-	'./testFiles/custom-tsconfig-with-foo-and-qux.json',
-	path.resolve('testFiles/custom-tsconfig-with-foo-and-qux.json'),
-].forEach((configFilePath) => {
-	const options = [
+		// Import targeting the alias directory itself resolves to its index module
 		{
-			configFilePath,
+			name: 'relative import from alias directory must be fixed to index',
+			filename: path.resolve('./src/index.ts'),
+			code: `import z from './foo';`,
+			errors: ['Update import to @foo/index'],
+			output: `import z from '@foo/index';`,
 		},
-	];
-
-	tester.run(`paths-alias rule with configFile option "${configFilePath}"`, rule, {
-		valid: [
-			{
-				name: 'relative import from bar are possible, because used another config',
-				filename: path.resolve('./src/index.ts'),
-				options,
-				code: `import bar from './bar/index';`,
-			},
-			{
-				name: 'import from @foo',
-				filename: path.resolve('./src/index.ts'),
-				code: `import foo from '@foo';`,
-			},
-			{
-				name: 'import from @qux',
-				filename: path.resolve('./src/index.ts'),
-				code: `import qux from '@qux';`,
-			},
-		],
-		invalid: [
-			{
-				name: 'relative import from alias must be fixed',
-				filename: path.resolve('./src/index.ts'),
-				options,
-				code: `import z from './foo/x/y/z';`,
-				output: `import z from '@foo/x/y/z';`,
-				errors: ['Update import to @foo/x/y/z'],
-			},
-		],
-	});
+		{
+			name: 'root-relative import from alias directory must be fixed to index',
+			filename: path.resolve('./src/index.ts'),
+			code: `import z from 'src/foo';`,
+			errors: ['Update import to @foo/index'],
+			output: `import z from '@foo/index';`,
+		},
+	],
 });

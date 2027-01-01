@@ -1,7 +1,7 @@
 {
 	"name": "eslint-plugin-paths",
 	"description": "A plugin for ESLint, to force use paths aliases from tsconfig",
-	"version": "1.1.0",
+	"version": "2.0.0",
 	"license": "Apache-2.0",
 	"keywords": ["eslint", "eslintplugin"],
 	"author": "Robert Vitonsky <rob@vitonsky.net> (https://vitonsky.net)",
@@ -15,8 +15,9 @@
 	},
 	"scripts": {
 		"test": "jest",
-		"test-fast": "TEST_FAST=true jest",
 		"build": "rm -rf dist && rollup -c ./rollup.config.mjs",
+		"smoke:pack": "npm run build && rm -f examples/artifacts/*.tgz && npm pack ./dist --pack-destination examples/artifacts && mv examples/artifacts/eslint-plugin-paths-*.tgz examples/artifacts/eslint-plugin-paths.tgz",
+		"smoke": "npm run smoke:pack && smokehouse",
 		"release": "npm run build && cd dist && npm publish",
 		"prettify": "prettier --write \"{*,**/*}.{ts,tsx,js,jsx}\" && eslint --fix \"{*,**/*}.{ts,tsx,js,jsx}\"",
 		"packages:upgrade": "npm-check-updates -u",
@@ -44,6 +45,7 @@
 		"rollup": "^4.14.0",
 		"rollup-plugin-copy": "^3.5.0",
 		"rollup-plugin-dts": "^6.1.1",
+		"smokehouse": "^0.12.0",
 		"ts-jest": "^29.1.2",
 		"tslib": "^2.6.2",
 		"typescript": "^5.4.3"

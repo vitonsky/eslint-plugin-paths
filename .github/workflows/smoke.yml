@@ -1,0 +1,38 @@
+name: Smoke tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Smokehouse
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Install Docker so smokehouse uses its container backend
+      - name: Set up Docker
+        uses: docker/setup-docker-action@v5
+
+      - name: Build, pack and run smoke tests
+        run: npm run smoke
+
+      - name: Upload smokehouse output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smokehouse-output
+          path: .smokehouse/out

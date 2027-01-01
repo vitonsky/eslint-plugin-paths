@@ -1,0 +1,10 @@
+{
+	"compilerOptions": {
+		"baseUrl": ".",
+		"paths": {
+			"@foo/*": ["src/foo/*"],
+			"@utils/*": ["src/utils/*"],
+			"@config/*": ["src/config/*"]
+		}
+	}
+}
