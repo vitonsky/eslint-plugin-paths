@@ -2,13 +2,23 @@
 import path from 'path';
 
 import rule from './alias';
-import { aliasRuleTester } from './aliasTestUtils';
+import {
+	aliasRuleTester,
+	cleanupCompilerConfigs,
+	createCompilerConfig,
+} from './aliasTestUtils';
+
+afterAll(cleanupCompilerConfigs);
 
 const overlappingAliasesOptions = [
 	{
-		configFilePath: path.resolve(
-			'testFiles/custom-tsconfig-with-overlapping-aliases.json',
-		),
+		configFilePath: createCompilerConfig({
+			baseUrl: '..',
+			paths: {
+				'@foo/*': ['src/foo/*'],
+				'@foobar/*': ['src/foobar/*'],
+			},
+		}),
 	},
 ];
 
@@ -45,9 +55,12 @@ aliasRuleTester.run('paths-alias with overlapping alias prefixes', rule, {
 
 const fallbackTargetsOptions = [
 	{
-		configFilePath: path.resolve(
-			'testFiles/custom-tsconfig-with-fallback-targets.json',
-		),
+		configFilePath: createCompilerConfig({
+			baseUrl: '..',
+			paths: {
+				'@foo/*': ['src/foo/*', 'vendor/foo/*'],
+			},
+		}),
 	},
 ];
 
@@ -75,7 +88,12 @@ aliasRuleTester.run('paths-alias with fallback alias targets', rule, {
 
 const rootAliasConfigOptions = [
 	{
-		configFilePath: path.resolve('testFiles/custom-tsconfig-with-root-alias.json'),
+		configFilePath: createCompilerConfig({
+			baseUrl: '..',
+			paths: {
+				'@/*': ['./*'],
+			},
+		}),
 	},
 ];
 

@@ -2,11 +2,22 @@
 import path from 'path';
 
 import rule from './alias';
-import { aliasRuleTester } from './aliasTestUtils';
+import {
+	aliasRuleTester,
+	cleanupCompilerConfigs,
+	createCompilerConfig,
+} from './aliasTestUtils';
+
+afterAll(cleanupCompilerConfigs);
 
 const nonRootConfigOptions = [
 	{
-		configFilePath: path.resolve('testFiles/custom-tsconfig-with-baseurl.json'),
+		configFilePath: createCompilerConfig({
+			baseUrl: '../src',
+			paths: {
+				'@foo/*': ['foo/*'],
+			},
+		}),
 	},
 ];
 
@@ -44,7 +55,11 @@ aliasRuleTester.run('paths-alias with non-root base path', rule, {
 
 const noBasePathConfigOptions = [
 	{
-		configFilePath: path.resolve('testFiles/custom-tsconfig-without-baseurl.json'),
+		configFilePath: createCompilerConfig({
+			paths: {
+				'~/routers/*': ['../src/routers/*'],
+			},
+		}),
 	},
 ];
 
