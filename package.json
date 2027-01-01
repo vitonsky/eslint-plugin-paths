@@ -15,11 +15,9 @@
 	},
 	"scripts": {
 		"test": "jest",
-		"test-fast": "TEST_FAST=true jest",
 		"build": "rm -rf dist && rollup -c ./rollup.config.mjs",
 		"smoke:pack": "npm run build && npm pack ./dist --pack-destination examples/artifacts",
 		"smoke": "npm run smoke:pack && smokehouse",
-		"smoke:issue-169": "npm run smoke:pack && smokehouse --task issue-169-root-dir-paths",
 		"release": "npm run build && cd dist && npm publish",
 		"prettify": "prettier --write \"{*,**/*}.{ts,tsx,js,jsx}\" && eslint --fix \"{*,**/*}.{ts,tsx,js,jsx}\"",
 		"packages:upgrade": "npm-check-updates -u",
