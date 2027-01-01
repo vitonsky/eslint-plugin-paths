@@ -72,3 +72,46 @@ aliasRuleTester.run('paths-alias with fallback alias targets', rule, {
 		},
 	],
 });
+
+const rootAliasConfigOptions = [
+	{
+		configFilePath: path.resolve('testFiles/custom-tsconfig-with-root-alias.json'),
+	},
+];
+
+aliasRuleTester.run('paths-alias with project-wide alias', rule, {
+	valid: [
+		// Project-wide alias must not rewrite external package imports
+		{
+			name: 'external package import is allowed with project-wide alias',
+			filename: path.resolve('./src/index.ts'),
+			options: rootAliasConfigOptions,
+			code: `import react from 'react';`,
+		},
+		// Node built-ins must not be treated as local filesystem paths
+		{
+			name: 'node builtin import is allowed with project-wide alias',
+			filename: path.resolve('./src/index.ts'),
+			options: rootAliasConfigOptions,
+			code: `import fs from 'node:fs';`,
+		},
+		// Existing alias specifiers must not be prefixed again
+		{
+			name: 'existing alias import is allowed with project-wide alias',
+			filename: path.resolve('./src/index.ts'),
+			options: rootAliasConfigOptions,
+			code: `import { utils } from '@/utils';`,
+		},
+	],
+	invalid: [
+		// Absolute import must be converted to project-wide alias
+		{
+			name: 'absolute import must be fixed with project-wide alias',
+			filename: path.resolve('./src/index.ts'),
+			options: rootAliasConfigOptions,
+			code: `import z from '${path.resolve('./src/foo/x/y/z')}';`,
+			errors: ['Update import to @/src/foo/x/y/z'],
+			output: `import z from '@/src/foo/x/y/z';`,
+		},
+	],
+});

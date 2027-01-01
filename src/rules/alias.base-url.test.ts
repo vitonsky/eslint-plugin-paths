@@ -41,3 +41,32 @@ aliasRuleTester.run('paths-alias with non-root base path', rule, {
 		},
 	],
 });
+
+const noBasePathConfigOptions = [
+	{
+		configFilePath: path.resolve('testFiles/custom-tsconfig-without-baseurl.json'),
+	},
+];
+
+aliasRuleTester.run('paths-alias without base path', rule, {
+	valid: [
+		// External package imports are ignored when baseUrl is omitted
+		{
+			name: 'external package import is allowed without base path',
+			filename: path.resolve('./src/index.ts'),
+			options: noBasePathConfigOptions,
+			code: `import react from 'react';`,
+		},
+	],
+	invalid: [
+		// Issue #75: alias replacement must work when baseUrl is omitted
+		{
+			name: 'relative import must be fixed to alias without base path',
+			filename: path.resolve('./src/tests/test/test.ts'),
+			options: noBasePathConfigOptions,
+			code: `import { userRouter } from '../../routers/userRouter';`,
+			errors: ['Update import to ~/routers/userRouter'],
+			output: `import { userRouter } from '~/routers/userRouter';`,
+		},
+	],
+});

@@ -102,7 +102,7 @@ The rule accepts one options object:
 
 ## configFilePath
 
-Path to a JSON file containing compiler options (tsconfig/jsconfig format).
+Path to a JSON file containing compiler options (tsconfig/jsconfig format). Relative `baseUrl` and `paths` targets are resolved relative to the directory containing this config file.
 
 When not set, `tsconfig.json` from the root directory is used if it exists, otherwise `jsconfig.json`.
 

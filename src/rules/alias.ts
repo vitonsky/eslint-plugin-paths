@@ -1,5 +1,6 @@
 import { Rule } from 'eslint';
 import fs from 'fs';
+import { builtinModules } from 'module';
 import path from 'path';
 
 import { CompilerOptions } from '../types';
@@ -41,16 +42,40 @@ function isInsideDirectory(filePath: string, dirPath: string) {
 	);
 }
 
+const builtinModuleNames = new Set([
+	...builtinModules,
+	...builtinModules.map((moduleName) => `node:${moduleName}`),
+]);
+
+function isBuiltinModule(importPath: string) {
+	return builtinModuleNames.has(importPath) || importPath.startsWith('node:');
+}
+
+function matchesAliasPattern(alias: string, importPath: string) {
+	const asteriskIndex = alias.indexOf('*');
+	if (asteriskIndex === -1) {
+		return importPath === alias;
+	}
+
+	const prefix = alias.slice(0, asteriskIndex);
+	const suffix = alias.slice(asteriskIndex + 1);
+
+	return (
+		importPath.length >= prefix.length + suffix.length &&
+		importPath.startsWith(prefix) &&
+		importPath.endsWith(suffix)
+	);
+}
+
 function findAlias(
 	compilerOptions: CompilerOptions,
-	baseDir: string,
+	baseUrlDir: string,
 	importPath: string,
 	filePath: string,
 	isRelativeImport: boolean,
+	isBareImport: boolean,
 	ignoredPaths: string[] = [],
 ) {
-	const baseUrlDir = path.resolve(baseDir, compilerOptions.baseUrl ?? '.');
-
 	for (const [alias, aliasPaths] of Object.entries(compilerOptions.paths)) {
 		// TODO: support full featured glob patterns instead of trivial cases like `@utils/*` and `src/utils/*`
 		const matchedPath = aliasPaths.find((dirPath) => {
@@ -74,6 +99,11 @@ function findAlias(
 		if (!matchedPath) continue;
 
 		const matchedPathBase = path.dirname(path.resolve(baseUrlDir, matchedPath));
+
+		// A project-wide alias at the baseUrl root matches every bare specifier,
+		// including external packages; don't rewrite bare imports in that case
+		if (isBareImport && matchedPathBase === baseUrlDir) continue;
+
 		const relativeImportPath = path
 			.relative(matchedPathBase, importPath)
 			.split(path.sep)
@@ -130,12 +160,30 @@ const rule = {
 		);
 		if (!compilerOptions) throw new Error('Compiler options did not found');
 
-		const baseUrlDir = path.resolve(baseDir, compilerOptions.baseUrl ?? '.');
+		const configDir = configFilePath
+			? path.dirname(path.resolve(configFilePath))
+			: baseDir;
+		const baseUrlDir = path.resolve(configDir, compilerOptions.baseUrl ?? '.');
 
 		return {
 			ImportDeclaration(node) {
 				const importPath = node.source.value;
 				if (typeof importPath !== 'string') return;
+
+				const isRelativeImport = importPath.startsWith('.');
+				const isBareImport = !isRelativeImport && !path.isAbsolute(importPath);
+
+				// Bare package/built-in imports and existing alias specifiers must
+				// not be treated as filesystem paths
+				if (
+					isBareImport &&
+					(isBuiltinModule(importPath) ||
+						Object.keys(compilerOptions.paths).some((alias) =>
+							matchesAliasPattern(alias, importPath),
+						))
+				) {
+					return;
+				}
 
 				const filename = context.filename;
 
@@ -147,10 +195,11 @@ const rule = {
 
 				const replacement = findAlias(
 					compilerOptions,
-					baseDir,
+					baseUrlDir,
 					absolutePath,
 					filename,
-					importPath.startsWith('.'),
+					isRelativeImport,
+					isBareImport,
 					resolvedIgnoredPaths,
 				);
 
