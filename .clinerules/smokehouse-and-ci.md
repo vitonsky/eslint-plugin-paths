@@ -1,31 +1,25 @@
-# Smokehouse, examples, CI
+# Smokehouse, examples & CI principles
 
-## Smokehouse manifest (`smoke.config.yml`)
+## Smokehouse usage
 
-- `node: lts`, `log: verbose`, `pm: [npm, pnpm]`, `backends.containers` container backend concurrency 6 (local run requirements may vary user-side).
-- `packages`: `examples/artifacts/eslint-plugin-paths.tgz` — static versionless filename. Smokehouse packages do not support globs (issue #103). `npm run smoke:pack` builds `dist`, cleans old tgz, runs `npm pack`, and renames `eslint-plugin-paths-*.tgz` to `eslint-plugin-paths.tgz`.
-- Tasks:
-  - `issue-169-root-dir-paths`, dir `examples/issue-169`, `peers: eslint: ["^8.57.0"]`, lint expects error `Update import to @tests/utils/makeAutoClosedSQLiteDB`, fix exits 0, cat checks fixed import.
-  - `flat-config`, dir `examples/flat-config`, `peers: eslint: ["^9.0.0", "^10.0.0"]`; builds/runs greeting (`Hello WORLD! FLAT CONFIG DEMO`) before lint, expects 6 eslint diagnostics, fixes, rebuilds/runs same output, cat assertions.
-- Peers matrix gotcha: smokehouse pins peers via `dependencies[peer]` + override. Under npm, a direct `devDependencies` range conflicts (`EOVERRIDE`). Keep matrix-pinned packages (eslint for flat-config, eslint-plugin-paths in examples) in `dependencies` so smokehouse overwrites the spec; standalone installs still work. Smokehouse issue #104 tracks this.
-- pnpm 11/12 blocks dependency build scripts by default (`ERR_PNPM_IGNORED_BUILDS`); `examples/flat-config/pnpm-workspace.yaml` has `allowBuilds: { esbuild: true }`.
+- Smokehouse clean-room installs the packed tarball into fresh workspaces; `packages` entries must be actual paths to packaged tarballs.
+- Avoid versioned tarball names in config: `npm pack` emits `<name>-<version>.tgz`, which breaks on version bump. Have the pack script clean old archives, pack, and rename to a stable versionless filename (e.g. `artifacts/<package>.tgz`) when smokehouse/glob support isn't available.
+- `peers` matrix pins packages through smokehouse-injected `dependencies` + package-manager override. Under npm, a conflicting direct `devDependencies` range causes `EOVERRIDE`; put matrix-pinned packages and stub/tarball packages in `dependencies` so smokehouse can replace the spec. Standalone examples still install dependencies normally.
+- pnpm 11/12 blocks dependency lifecycle scripts by default (`ERR_PNPM_IGNORED_BUILDS`); explicitly allow needed builds (e.g. esbuild) via `pnpm-workspace.yaml` `allowBuilds` (not the deprecated `onlyBuiltDependencies`/`package.json` key).
+- Prefer task-level `peers` over global when different examples require different major ranges/config formats (e.g. legacy eslintrc only supports ESLint 8; flat config supports 9/10).
+- Check smokehouse docs before configuring backend/CI behavior; host backend requires `fnm`; container backend uses Docker/Podman. When a smokehouse capability is missing, report/request it upstream instead of complex hacks.
+- Keep example READMEs tiny: one-line purpose, run command, standalone note. Examples should be standalone-installable (declare real dependencies including the package under test) and runnable (real build/run scripts), not just imports.
 
-## Examples (must be standalone-installable)
+## Repo-specific smokehouse/CI conventions
 
-- Both examples declare `"eslint-plugin-paths": "^1.1.0"` in `dependencies` (smokehouse replaces with packed tarball; putting stubs/peers in dependencies avoids npm EOVERRIDE).
-- `examples/issue-169`: legacy `.eslintrc.json`, ESLint 8.57.1, parser 7.18.0, TS ~5.5.4; tsconfig `@tests/* -> src/__tests__/*`; importer `src/core/features/workspaces/WorkspacesController.test.ts` intentionally has bare `src/__tests__/utils/makeAutoClosedSQLiteDB` import.
-- `examples/flat-config`: TS greeting demo built by esbuild (`npm run build` → dist/index.cjs, `npm start`), flat `eslint.config.mjs` with `@typescript-eslint/parser`, aliases `@foo/*`, `@utils/*`, `@config/*`; intentionally invalid imports in `src/index.ts` and `src/foo/index.ts` covering bare baseUrl, relative dir imports, nested targets, cross-alias relative import, double quotes. Legacy `.js` files were emptied and gitignored (`examples/flat-config/src/**/*.js`) because editor cannot delete; remove locally if still around.
-- Example READMEs are intentionally short: title, one-line purpose/summary, Run command, standalone instruction. Keep them minimal.
+- Smokehouse tasks should prove behavior end-to-end: lint error expectation → autofix → content checks; runnable examples should build and execute before and after fixes.
+- Keep examples ignored by root lint/format/test tooling (`.eslintignore`, `.prettierignore`, Jest `testPathIgnorePatterns`) so fixture configs don't break repo tooling; `examples` is also excluded from root tsconfig include.
+- Static tarball artifacts and `.smokehouse` output are gitignored.
+- GitHub Actions smoke workflow uses Node 22+, `npm ci`, Docker setup (`docker/setup-docker-action`) and runs the npm smoke script; avoid host `fnm` setup unless explicitly needed.
+- If editor tooling cannot delete files, never fake deletion by writing empty/null content; tell the user exact cleanup commands.
 
-## CI
+## Commit/reporting style
 
-- `.github/workflows/smoke.yml`: checkout, setup-node 22 (`cache: npm`), `npm ci`, `docker/setup-docker-action@v5`, `npm run smoke`, upload `.smokehouse/out` on failure. No fnm install so smokehouse auto-selects container backend. Triggers push/PR on `master` + workflow_dispatch.
-- Smokehouse CI docs/features feedback issues created in `primebitsorg/smokehouse`: #101 docs GitHub Actions example (our workflow posted), #102 GitHub Action request, #103 glob support in packages, #104 peers devDependencies EOVERIDE. Comment on #101 explains static tarball rename workaround and links #103.
+- When asked for a commit comment, write a conventional commit message with concise body bullets focused on why/what changed (not session history).
+- Report test commands the user should run; don't pretend to execute them.
 
-## Repo housekeeping
-
-- `.gitignore`: artifacts, `.smokehouse`, examples/artifacts/*.tgz, legacy flat-config `.js`, temp test configs.
-- `.eslintignore` / `.prettierignore`: `/examples`.
-- `jest.config.js`: `testPathIgnorePatterns: ['/node_modules/', '/examples/']`.
-- Root README documents flat config setup, root/baseUrl-relative behavior, inside-alias policy, `configFilePath` (config-dir-relative) and `ignoredPaths`.
-- Conventional commit-style messages when user asks for a “comment” for git commit.
