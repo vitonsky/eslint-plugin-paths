@@ -1,0 +1,11 @@
+{
+	"name": "flat-config-example",
+	"private": true,
+	"scripts": {
+		"lint": "eslint src/index.js",
+		"fix": "eslint --fix src/index.js"
+	},
+	"devDependencies": {
+		"eslint": "^9.39.2"
+	}
+}

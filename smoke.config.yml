@@ -32,3 +32,22 @@ tasks:
           all:
             - contains: "from '@tests/utils/makeAutoClosedSQLiteDB'"
             - notContains: "from 'src/__tests__/utils/makeAutoClosedSQLiteDB'"
+
+  - name: flat-config
+    dir: examples/flat-config
+    run:
+      - command: npx eslint src/index.js
+        expect:
+          all:
+            - contains: "Update import to @foo/x"
+            - exitCode: 1
+
+      - command: npx eslint --fix src/index.js
+        expect:
+          exitCode: 0
+
+      - command: cat src/index.js
+        expect:
+          all:
+            - contains: "from '@foo/x'"
+            - notContains: "from './foo/x'"
