@@ -42,6 +42,10 @@ tasks:
 
   - name: flat-config
     dir: examples/flat-config
+    peers:
+      eslint:
+        - "^9.0.0"
+        - "^10.0.0"
     run:
       # Code works before alias fixes
       - command: npm run build
