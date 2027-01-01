@@ -1,13 +1,20 @@
 # yaml-language-server: $schema=https://unpkg.com/smokehouse@0.12.0/smokehouse.schema.json
 # smoke.config.yml — clean-room smoke tests against the exact tarball you publish.
 # Reference: https://github.com/primebitsorg/smokehouse#readme
-
-# Node.js versions to test (a version, "lts" for every active LTS line, or "latest").
-node: 22
 log: verbose
 
+# Node.js versions to test (a version, "lts" for every active LTS line, or "latest").
+node: lts
+
 # Package managers to run each task with.
-pm: npm
+pm:
+  - npm
+  - pnpm
+
+backends:
+  containers:
+    type: container
+    concurrency: 6
 
 # Stub tarballs (npm pack output) installed into every run:
 packages:

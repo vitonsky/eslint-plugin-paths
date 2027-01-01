@@ -23,11 +23,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Smokehouse host backend installs target Node.js versions with fnm
-      - name: Install fnm
-        run: |
-          curl -fsSL https://fnm.vercel.app/install | bash -s -- --install-dir "$HOME/.local/share/fnm" --skip-shell --release v1.39.0
-          echo "$HOME/.local/share/fnm" >> "$GITHUB_PATH"
+      # Install Docker so smokehouse uses its container backend
+      - name: Set up Docker
+        uses: docker/setup-docker-action@v5
 
       - name: Build, pack and run smoke tests
         run: npm run smoke
