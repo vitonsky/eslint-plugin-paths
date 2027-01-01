@@ -1,0 +1,12 @@
+{
+	"root": true,
+	"parser": "@typescript-eslint/parser",
+	"parserOptions": {
+		"ecmaVersion": 2020,
+		"sourceType": "module"
+	},
+	"plugins": ["paths"],
+	"rules": {
+		"paths/alias": "error"
+	}
+}

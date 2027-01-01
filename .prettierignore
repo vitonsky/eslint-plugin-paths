@@ -1,6 +1,9 @@
 # thirdparty
 node_modules
 
+# examples
+/examples
+
 # artifacts
 /out
 /dist

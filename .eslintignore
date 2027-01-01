@@ -1,6 +1,9 @@
 # thirdparty
 node_modules
 
+# examples
+/examples
+
 # temporary exceptions
 /scripts/jest/setupFiles/index.js
 /src/eslint-local-rules.js

@@ -11,6 +11,7 @@ yarn-error.log*
 
 # testing
 coverage
+.smokehouse
 
 # editors
 .idea
@@ -28,3 +29,4 @@ debug.log
 # artifacts
 out
 dist
+examples/artifacts/*.tgz

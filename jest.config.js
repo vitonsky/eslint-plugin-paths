@@ -17,4 +17,5 @@ module.exports = {
 
 	resetMocks: true,
 	setupFiles: ['./scripts/jest/setupFiles/index.js'],
+	testPathIgnorePatterns: ['/node_modules/', '/examples/'],
 };
