@@ -31,6 +31,16 @@ function resolveImportPath(importPath: string, filePath: string, baseUrlDir: str
 	return path.resolve(baseUrlDir, importPath);
 }
 
+function isInsideDirectory(filePath: string, dirPath: string) {
+	const relativePath = path.relative(dirPath, filePath);
+	return (
+		relativePath === '' ||
+		(relativePath !== '..' &&
+			!relativePath.startsWith(`..${path.sep}`) &&
+			!path.isAbsolute(relativePath))
+	);
+}
+
 function findAlias(
 	compilerOptions: CompilerOptions,
 	baseDir: string,
@@ -49,11 +59,16 @@ function findAlias(
 
 			// Files inside an alias may keep relative imports, but root-relative
 			// and absolute imports still must be converted to the alias
-			if (isRelativeImport && filePath.startsWith(dirPathBase)) return false;
-			if (ignoredPaths.some((ignoredPath) => ignoredPath.startsWith(dirPathBase)))
+			if (isRelativeImport && isInsideDirectory(filePath, dirPathBase))
+				return false;
+			if (
+				ignoredPaths.some((ignoredPath) =>
+					isInsideDirectory(importPath, ignoredPath),
+				)
+			)
 				return false;
 
-			return importPath.startsWith(dirPathBase);
+			return isInsideDirectory(importPath, dirPathBase);
 		});
 
 		if (!matchedPath) continue;
