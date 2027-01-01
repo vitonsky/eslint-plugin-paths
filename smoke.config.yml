@@ -18,7 +18,7 @@ backends:
 
 # Stub tarballs (npm pack output) installed into every run:
 packages:
-  - examples/artifacts/eslint-plugin-paths-1.1.0.tgz
+  - examples/artifacts/eslint-plugin-paths.tgz
 
 tasks:
   - name: issue-169-root-dir-paths

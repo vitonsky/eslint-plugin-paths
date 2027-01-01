@@ -16,7 +16,7 @@
 	"scripts": {
 		"test": "jest",
 		"build": "rm -rf dist && rollup -c ./rollup.config.mjs",
-		"smoke:pack": "npm run build && npm pack ./dist --pack-destination examples/artifacts",
+		"smoke:pack": "npm run build && rm -f examples/artifacts/*.tgz && npm pack ./dist --pack-destination examples/artifacts && mv examples/artifacts/eslint-plugin-paths-*.tgz examples/artifacts/eslint-plugin-paths.tgz",
 		"smoke": "npm run smoke:pack && smokehouse",
 		"release": "npm run build && cd dist && npm publish",
 		"prettify": "prettier --write \"{*,**/*}.{ts,tsx,js,jsx}\" && eslint --fix \"{*,**/*}.{ts,tsx,js,jsx}\"",
