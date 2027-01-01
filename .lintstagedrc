@@ -1,7 +1,7 @@
 {
 	"*.{ts,tsx,js,jsx}": [
 		"prettier --write",
-		"eslint --fix"
+		"eslint --fix --no-eslintrc --config .eslintrc"
 	],
 	"*.{md,mdx}": [
 		"prettier --write --parser markdown"
